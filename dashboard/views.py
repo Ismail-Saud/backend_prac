@@ -1,70 +1,80 @@
-from rest_framework import viewsets, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework import generics as GenericAPIView
+from rest_framework.filters import SearchFilter
 from .models import Category, Collection, Product, Customer, Cart, CartItem, Order, OrderItem
-from .serializers import (
-    CategorySerializer, CollectionSerializer, ProductSerializer,
-    CartSerializer, CartItemSerializer, OrderSerializer, OrderItemSerializer
-)
+from .serializers import CategorySerializer, CollectionSerializer, ProductSerializer, CartSerializer, CartItemSerializer, OrderSerializer, OrderItemSerializer
 
-# ---------------------------
-# 1️⃣ Category View
-# ---------------------------
-class CategoryViewSet(viewsets.ModelViewSet):
+
+
+# Category View
+class CategoryListCreateView(GenericAPIView.ListCreateAPIView):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
-# ---------------------------
-# 2️⃣ Collection View
-# ---------------------------
-class CollectionViewSet(viewsets.ModelViewSet):
+class CategoryDetailView(GenericAPIView.RetrieveUpdateDestroyAPIView):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+
+# Collection View
+class CollectionListCreateView(GenericAPIView.ListCreateAPIView):
     queryset = Collection.objects.all()
     serializer_class = CollectionSerializer
-    filter_backends = [filters.SearchFilter]
-    search_fields = ['category__name']  # can filter by category name
+    filter_backends = [SearchFilter]
+    search_fields = ['category__name']
 
-# ---------------------------
-# 3️⃣ Product View
-# ---------------------------
-class ProductViewSet(viewsets.ModelViewSet):
+class CollectionDetailView(GenericAPIView.RetrieveUpdateDestroyAPIView):
+    queryset = Collection.objects.all()
+    serializer_class = CollectionSerializer
+
+
+
+# Product View
+
+class ProductListCreateView(GenericAPIView.ListCreateAPIView):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
-    filter_backends = [filters.SearchFilter]
+    filter_backends = [SearchFilter]
     search_fields = ['name', 'collection__name', 'collection__category__name']
 
-# Get products by collection
-    @action(detail=False, url_path='by-collection/(?P<collection_id>[^/.]+)')
-    def by_collection(self, request, collection_id=None):
-        products = Product.objects.filter(collection_id=collection_id)
-        serializer = self.get_serializer(products, many=True)
-        return Response(serializer.data)
+class ProductDetailView(GenericAPIView.RetrieveUpdateDestroyAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+    
+class ProductByCollectionView(GenericAPIView.ListAPIView):
+    serializer_class = ProductSerializer
+    def get_queryset(self):
+        return Product.objects.filter(collection_id=self.kwargs['collection_id'])
 
-# ---------------------------
-# 4️⃣ Cart View
-# ---------------------------
-class CartViewSet(viewsets.ModelViewSet):
+# Cart View
+
+class CartListCreateView(GenericAPIView.ListCreateAPIView):
     queryset = Cart.objects.all()
     serializer_class = CartSerializer
 
-    # Get cart items for a specific cart
-    @action(detail=True, methods=['get'])
-    def items(self, request, pk=None):
-        cart = self.get_object()
-        items = cart.items.all()
-        serializer = CartItemSerializer(items, many=True)
-        return Response(serializer.data)
+class CartDetailView(GenericAPIView.RetrieveUpdateDestroyAPIView):
+    queryset = Cart.objects.all()
+    serializer_class = CartSerializer
 
-# ---------------------------
-# 5️⃣ Order View
-# ---------------------------
-class OrderViewSet(viewsets.ModelViewSet):
+class CartItemsView(GenericAPIView.ListAPIView):
+    serializer_class = CartItemSerializer
+
+    def get_queryset(self):
+        return CartItem.objects.filter(cart_id=self.kwargs['cart_id'])
+
+
+# Order View
+
+class OrderListCreateView(GenericAPIView.ListCreateAPIView):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
 
-    # Get all items of an order
-    @action(detail=True, methods=['get'])
-    def items(self, request, pk=None):
-        order = self.get_object()
-        items = order.items.all()
-        serializer = OrderItemSerializer(items, many=True)
-        return Response(serializer.data)
+class OrderDetailView(GenericAPIView.RetrieveUpdateDestroyAPIView):
+    queryset = Order.objects.all()
+    serializer_class = OrderSerializer
+    
+class OrderItemsView(GenericAPIView.ListAPIView):
+    serializer_class = OrderItemSerializer
+    def get_queryset(self):
+        return OrderItem.objects.filter(order_id=self.kwargs['order_id'])
